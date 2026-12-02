@@ -1,3 +1,4 @@
+```mermaid
 stateDiagram-v2
     [*] --> enviado : enviar
 
@@ -14,3 +15,4 @@ stateDiagram-v2
 
     disponivel --> [*] : remover
     falha --> [*] : remover
+```
