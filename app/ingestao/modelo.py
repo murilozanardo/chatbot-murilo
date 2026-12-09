@@ -89,9 +89,15 @@ class Documento:
         self.situacao = Situacao.FALHA
         self.tentativas[-1].resultado, self.tentativas[-1].motivo_falha = "falha", motivo
 
-    # AULA 7 — não mexa hoje. A guarda [tentativas < 3] e a seta reprocessar.
+    # TODO 7 — pode_reprocessar: a guarda [tentativas com falha < 3] (regras 1 e 3).
     def pode_reprocessar(self) -> bool:
-        raise NotImplementedError("aula 7")
+        falhas = sum(1 for tentativa in self.tentativas if tentativa.resultado == "falha")
+        return self.situacao == Situacao.FALHA and falhas < LIMITE_DE_TENTATIVAS
 
+    # TODO 8 — reenviar: a seta FALHA -> ENVIADO (regras 2 e 4).
+    # As tentativas anteriores ficam guardadas; a nova é criada pelo iniciar().
     def reenviar(self) -> None:
-        raise NotImplementedError("aula 7")
+        if not self.pode_reprocessar():
+            raise TransicaoInvalidaError("só documento em falha, com menos de 3 tentativas, pode ser reprocessado")
+        self.situacao = Situacao.ENVIADO
+        self.trechos = []
