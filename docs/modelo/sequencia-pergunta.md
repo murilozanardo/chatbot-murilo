@@ -42,13 +42,14 @@ sequenceDiagram
         S-->>R: 404
         R-->>T: 404
         T-->>U: erro
-    else sessão encerrada (sem mensagem há 30+ min)
-        Repo-->>S: sessão encerrada
+    else sessão existe
+        Repo-->>S: sessão
+    end
+
+    alt sessão encerrada (30+ min sem mensagem)
         S->>Repo: criar_sessao()
         Repo-->>S: nova sessão
-        S->>Repo: buscar_sessao(id)
-        Repo-->>S: sessão
-    else sessão válida
+    else sessão ativa
         Repo-->>S: sessão
     end
 
@@ -58,6 +59,7 @@ sequenceDiagram
     B-->>S: até 3 trechos
 
     alt nenhum trecho encontrado
+        S->>Repo: registrar(sessão, pergunta, "não encontrei")
         S-->>R: "não encontrei"
         R-->>T: 201
         T-->>U: "não encontrei", sem citação
@@ -65,7 +67,6 @@ sequenceDiagram
         S->>C: citar(trechos)
         C-->>S: citações
         S->>Repo: registrar(sessão, pergunta, resposta, citações)
-        Repo-->>S: ok
         S-->>R: resposta
         R-->>T: 201
         T-->>U: resposta e fontes
