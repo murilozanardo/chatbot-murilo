@@ -23,6 +23,7 @@ Caso de uso: **Fazer pergunta**. Quem desenha: o dono do card Conversar pela tel
 Ver o desenho: copie o bloco abaixo em https://mermaid.live, ou abra este arquivo no GitHub depois do push.
 
 ```mermaid
+
 sequenceDiagram
     actor U as Usuário
     participant T as :pagina.html
@@ -31,44 +32,114 @@ sequenceDiagram
     participant Repo as :RepositorioConversa
     participant B as :BuscaPalavraChave
     participant C as :citacao
+    participant DB as :Banco de Dados
 
-    U->>T: digita a pergunta e envia
+    Note over U,DB: ABERTURA DA APLICAÇÃO (RF01)
+
+    U->>T: Acessa a página
+    T->>R: Solicitar abertura de sessão
+    R->>S: iniciar_sessao()
+    S->>Repo: criar_sessao()
+    Repo->>DB: Salvar nova sessão
+    DB-->>Repo: Sessão criada
+    Repo-->>S: sessão
+    S-->>R: sessão + saudação
+    R-->>T: 201 + sessão + saudação
+    T-->>U: Exibe saudação do chatbot
+
+    Note over U,DB: ENVIO DE PERGUNTA
+
+    U->>T: Digita pergunta e envia
     T->>R: POST /sessoes/{id}/perguntas
     R->>S: perguntar(id, texto)
     S->>Repo: buscar_sessao(id)
+    Repo->>DB: Consultar sessão
+    DB-->>Repo: Resultado da consulta
 
-    alt sessão não existe
+    alt Sessão não existe (RF06)
         Repo-->>S: null
-        S-->>R: 404
+        S-->>R: 404 - Sessão não encontrada
         R-->>T: 404
-        T-->>U: erro
-    else sessão existe
+        T-->>U: Exibe erro
+        Note over S,DB: Não registra pergunta nem resposta
+
+    else Sessão existe
         Repo-->>S: sessão
+
+        alt Sessão encerrada (mais de 30 min sem mensagem) (RF18)
+            S->>Repo: criar_sessao()
+            Repo->>DB: Salvar nova sessão
+            DB-->>Repo: Sessão criada
+            Repo-->>S: nova sessão
+            Note over S,Repo: Pergunta será vinculada à nova sessão
+        else Sessão ativa
+            Note over S,Repo: Continua na sessão existente
+        end
+
+        Note over S,DB: REGISTRO DA PERGUNTA (RF09, RF10)
+
+        S->>Repo: registrar_pergunta(sessão, texto)
+        Repo->>DB: Salvar pergunta na sessão
+        DB-->>Repo: Pergunta registrada
+        Repo-->>S: confirmação
+
+        Note over S,DB: BUSCA DE TRECHOS (RF06)
+
+        S->>B: buscar(texto)
+        B->>Repo: trechos_disponiveis()
+        Repo->>DB: Consultar documentos e trechos
+        DB-->>Repo: trechos disponíveis
+        Repo-->>B: trechos
+
+        B->>B: Identificar palavras correspondentes
+        B->>B: Ordenar por quantidade de palavras encontradas
+        B->>B: Selecionar até 3 trechos
+        B-->>S: trechos encontrados
+
+        alt Nenhum trecho encontrado
+            S->>S: Definir resposta = "não encontrei"
+            S->>Repo: registrar_resposta(sessão, resposta)
+            Repo->>DB: Salvar resposta
+            DB-->>Repo: Resposta registrada
+            Repo-->>S: confirmação
+
+            S-->>R: "não encontrei"
+            R-->>T: 201 + resposta
+            T-->>U: Exibe resposta sem citações
+
+        else Trechos encontrados
+            Note over S,C: GERAÇÃO DE CITAÇÕES (RF07)
+
+            S->>C: citar(trechos)
+            C->>C: Identificar documento de cada trecho
+            C->>C: Identificar trecho correspondente
+            C-->>S: citações
+
+            S->>S: Montar resposta com citações
+
+            Note over S,DB: REGISTRO DA RESPOSTA (RF09, RF10)
+
+            S->>Repo: registrar_resposta(sessão, resposta, citações)
+            Repo->>DB: Salvar resposta e citações
+            DB-->>Repo: Dados registrados
+            Repo-->>S: confirmação
+
+            S-->>R: resposta + citações
+            R-->>T: 201 + resposta + fontes
+            T-->>U: Exibe resposta e respectivas citações
+        end
     end
 
-    alt sessão encerrada (30+ min sem mensagem)
-        S->>Repo: criar_sessao()
-        Repo-->>S: nova sessão
-    else sessão ativa
-        Repo-->>S: sessão
-    end
+    Note over T,DB: HISTÓRICO E EXIBIÇÃO (RF01, RF07, RNF07)
+    Note over T,DB: Cada resposta é exibida com suas próprias citações
 
-    S->>B: buscar(texto)
-    B->>Repo: trechos_disponiveis()
-    Repo-->>B: trechos
-    B-->>S: até 3 trechos
+    Note over U,DB: EVOLUÇÃO DO BANCO DE DADOS (RF09)
+    U->>T: Aplicação recebe nova versão
+    T->>R: Executar atualização do banco
+    R->>DB: Executar migration
+    DB->>DB: Criar nova tabela
+    Note over DB: Preservar documentos e dados existentes
+    DB-->>R: Migration concluída
+    R-->>T: Atualização concluída
 
-    alt nenhum trecho encontrado
-        S->>Repo: registrar(sessão, pergunta, "não encontrei")
-        S-->>R: "não encontrei"
-        R-->>T: 201
-        T-->>U: "não encontrei", sem citação
-    else trechos encontrados
-        S->>C: citar(trechos)
-        C-->>S: citações
-        S->>Repo: registrar(sessão, pergunta, resposta, citações)
-        S-->>R: resposta
-        R-->>T: 201
-        T-->>U: resposta e fontes
-    end
 ```
