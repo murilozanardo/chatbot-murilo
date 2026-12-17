@@ -11,7 +11,14 @@ LIMITE_RESUMO = 80
 # O mesmo trecho (mesmo documento e mesma ordem) aparece uma vez só.
 # Nenhum trecho: lista vazia.
 def citar(trechos: list[TrechoEncontrado]) -> list[Citacao]:
-    raise NotImplementedError("aula 8")
+    vistos = set()
+    resultado = []
+    for t in trechos:
+        chave = (t.documento_id, t.ordem)
+        if chave not in vistos:
+            vistos.add(chave)
+            resultado.append(Citacao(t.documento_id, t.titulo, t.ordem, t.texto))
+    return resultado
 
 
 # AULA 8 — TODO 18 (Citar a fonte): como a citação aparece para o Usuário.
@@ -19,4 +26,7 @@ def citar(trechos: list[TrechoEncontrado]) -> list[Citacao]:
 # O começo do texto tem no máximo LIMITE_RESUMO caracteres e não corta palavra;
 # se o texto foi cortado, termina com "…". Texto curto aparece inteiro, sem "…".
 def formatar(citacao: Citacao) -> str:
-    raise NotImplementedError("aula 8")
+    texto = citacao.texto
+    if len(texto) > LIMITE_RESUMO:
+        texto = texto[:LIMITE_RESUMO].rsplit(" ", 1)[0] + "…"
+    return f'{citacao.titulo}, trecho {citacao.ordem}: "{texto}"'

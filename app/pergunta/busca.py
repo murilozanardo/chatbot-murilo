@@ -40,4 +40,8 @@ class BuscaPalavraChave:
     # (use palavras() nos dois lados). Primeiro, os que têm MAIS palavras em comum;
     # empate: na ordem em que vieram da fonte. Nenhum em comum: lista vazia.
     def buscar(self, pergunta: str, k: int = 3) -> list[TrechoEncontrado]:
-        raise NotImplementedError("aula 8")
+        palavras_pergunta = palavras(pergunta)
+        if not palavras_pergunta:
+            return []
+        ranked = [(t, len(palavras_pergunta & palavras(t.texto))) for t in self.fonte.trechos_disponiveis()]
+        return [t for t, n in sorted(ranked, key=lambda x: -x[1])[:k] if n > 0]
