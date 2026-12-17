@@ -63,7 +63,7 @@ class ServicoIngestao:
         except ExtracaoError as erro: documento.falhar(str(erro))
         else:
             documento.avancar(Situacao.FRAGMENTANDO)
-            documento.trechos = [Trecho(ordem, trecho) for ordem, trecho in enumerate(self.fragmentador.fragmentar(texto))]
+            documento.trechos = [Trecho(ordem, trecho) for ordem, trecho in enumerate(self.fragmentador.fragmentar(texto), start=1)]
             documento.avancar(Situacao.GERANDO_EMBEDDINGS)
             documento.avancar(Situacao.DISPONIVEL)
         finally: self.repositorio.atualizar(documento)
